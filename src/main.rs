@@ -10,7 +10,7 @@ fn terms_text() -> String {
 mod dictate;
 use dictate::Keys;
 use iced::{Background, Border, Font};
-const KEYS: [&str; 7] = ["F6", "F7", "F8", "F9", "F10", "F11", "Off"];
+mod shortcut;
 fn notify(message: &str) {
     #[cfg(target_os = "linux")]
     {
@@ -113,8 +113,8 @@ fn main() -> iced::Result {
                 != "off";
             app.tech = std::fs::read_to_string(config().with_file_name("tech")).unwrap_or_default()
                 != "off";
-            app.shortcut = KEYS.into_iter().find(|k| *k == saved).unwrap_or("F8");
-            app.keys = key(app.shortcut);
+            app.shortcut = if saved == "Off" || shortcut::valid(saved.trim()) { saved.trim().to_string() } else { "F8".into() };
+            app.keys = key(&app.shortcut);
             app.english = std::fs::read_to_string(config().with_file_name("language"))
                 .as_deref()
                 .is_ok_and(|s| s == "en");
@@ -138,7 +138,11 @@ struct App {
     hidden: bool,
     #[cfg(target_os = "linux")]
     socket: Option<std::os::unix::net::UnixDatagram>,
-    shortcut: &'static str,
+    shortcut: String,
+    capturing: bool,
+    testing: Option<(std::time::Instant,bool)>,
+    key_status: String,
+    paste_since: Option<std::time::Instant>,
     keys: Option<Keys>,
     target: Option<u32>,
     pending: Option<String>,
@@ -169,7 +173,10 @@ enum Msg {
     Preview(usize, u8),
     Hide(iced::window::Id),
     Quit,
-    Shortcut(&'static str),
+    Shortcut(String),
+    Capture,
+    TestShortcut,
+    KeyInput(iced::keyboard::key::Physical, iced::keyboard::Modifiers),
     Page(usize),
     Toggle,
     Select(usize),
@@ -189,10 +196,23 @@ impl App {
     fn subscription(&self) -> Subscription<Msg> {
         Subscription::batch([
             iced::window::close_requests().map(Msg::Hide),
+            if self.capturing {
+                iced::event::listen_with(|event,_,_| match event {
+                    iced::Event::Keyboard(iced::keyboard::Event::KeyPressed { physical_key, modifiers,.. }) =>
+                        Some(Msg::KeyInput(physical_key,modifiers)),
+                    iced::Event::Window(iced::window::Event::Unfocused) => Some(Msg::Capture),
+                    _ => None,
+                })
+            } else { Subscription::none() },
             iced::time::every(Duration::from_millis(45)).map(|_| Msg::Tick),
         ])
     }
     fn update(&mut self, msg: Msg) -> Task<Msg> {
+        if matches!(&msg,Msg::Page(_) | Msg::Hide(_)) {
+            self.testing = None;
+            self.capturing = false;
+            self.key_status.clear();
+        }
         match msg {
             Msg::Quit => return iced::exit(),
             Msg::Hide(id) => {
@@ -283,16 +303,56 @@ impl App {
                 self.body = text_editor::Content::with_text(&self.original);
                 self.page = 4;
             }
+            Msg::Capture if self.job.is_none() && self.target.is_none() => {
+                self.testing = None;
+                self.capturing = !self.capturing;
+                self.key_status.clear();
+            }
+            Msg::TestShortcut if self.job.is_none() && self.target.is_none() => {
+                self.capturing = false;
+                self.key_status.clear();
+                if self.testing.take().is_none() {
+                    if self.keys.is_some() {
+                        self.testing = Some((std::time::Instant::now(),false));
+                    } else {
+                        self.key_status = "Enable an available shortcut first".into();
+                    }
+                }
+            }
+            Msg::KeyInput(code,mods) if self.capturing => {
+                if let Some(name) = shortcut::capture(code,mods) {
+                    if name == "Escape" { return self.update(Msg::Capture); }
+                    return self.update(Msg::Shortcut(name));
+                }
+            }
             Msg::Shortcut(name) if self.job.is_none() && self.target.is_none() => {
+                self.testing = None;
+                self.capturing = false;
+                if name != "Off" && !shortcut::valid(&name) {
+                    self.key_status = "Use a modifier with a key, or F1–F24. Avoid paste and quit shortcuts.".into();
+                    return Task::none();
+                }
+                if name == self.shortcut && self.keys.is_some() {
+                    self.key_status = "Shortcut already active".into();
+                    return Task::none();
+                }
                 self.keys = None;
-                self.shortcut = name;
-                self.keys = key(name);
+                let candidate = key(&name);
+                if name != "Off" && candidate.is_none() {
+                    self.keys = key(&self.shortcut);
+                    self.key_status = "Unavailable or reserved. Try a different combination.".into();
+                    return Task::none();
+                }
                 let path = config();
                 if std::fs::create_dir_all(path.parent().unwrap())
-                    .and_then(|_| std::fs::write(path, name))
-                    .is_err()
-                {
-                    self.status = "Could not save shortcut".into()
+                    .and_then(|_| std::fs::write(path, &name)).is_err() {
+                    drop(candidate);
+                    self.keys = key(&self.shortcut);
+                    self.key_status = "Could not save shortcut".into();
+                } else {
+                    self.keys = candidate;
+                    self.shortcut = name;
+                    self.key_status.clear();
                 }
             }
             Msg::Open => {
@@ -338,6 +398,28 @@ impl App {
                     });
                 }
                 let edge = self.keys.as_mut().and_then(Keys::edge);
+                if self.capturing {
+                    if edge == Some(true) {
+                        self.capturing = false;
+                        self.key_status = "Shortcut already active".into();
+                    }
+                    return Task::none();
+                }
+                if let Some((start, pressed)) = self.testing {
+                    match edge {
+                        Some(true) => self.testing = Some((start,true)),
+                        Some(false) if pressed => {
+                            self.testing = None;
+                            self.key_status = "Passed • press and release detected".into();
+                        }
+                        _ if start.elapsed() > Duration::from_secs(15) => {
+                            self.testing = None;
+                            self.key_status = "Test timed out. Check system shortcuts or try another key.".into();
+                        }
+                        _ => {}
+                    }
+                    return Task::none();
+                }
                 if edge == Some(true) && self.job.is_none() && self.target.is_none() {
                     if let Some(w) = self.keys.as_ref().and_then(Keys::focus) {
                         self.start(None);
@@ -361,6 +443,10 @@ impl App {
                     }
                 }
                 if let Some(w) = self.target {
+                    if self.pending.is_some() && self.keys.as_ref().is_some_and(|keys| keys.focus()==Some(w) && keys.modifiers_down())
+                        && self.paste_since.is_some_and(|start| start.elapsed()<Duration::from_secs(3)) {
+                        return Task::none();
+                    }
                     let ok = self.keys.as_mut().is_some_and(|keys| {
                         keys.focus() == Some(w)
                             && (self.pending.is_none()
@@ -423,6 +509,7 @@ impl App {
                                 if self.target.is_some() {
                                     self.pending = dictate::final_text(self.status == "Ready", &self.draft);
                                     if let Some(text) = &self.pending {
+                                        self.paste_since = Some(std::time::Instant::now());
                                         if !self.keys.as_mut().is_some_and(|k| k.stage(text.clone())) {
                                             self.pending = None;
                                             self.target = None;
@@ -609,29 +696,26 @@ impl App {
                 );
         } else if self.page == 2 {
             content = content.push(label("Settings", 24));
-            let mut keys = row![].spacing(6);
-            for k in KEYS {
-                keys = keys.push(action(
-                    0,
-                    k,
-                    Msg::Shortcut(k),
-                    if self.shortcut == k { 2 } else { 0 },
-                ));
-            }
+            let keys = row![
+                action(0, if self.capturing {"Cancel"} else {"Set shortcut"}, Msg::Capture, 2),
+                action(0, if self.testing.is_some() {"Stop test"} else {"Test shortcut"}, Msg::TestShortcut, 1),
+                action(0,"F8",Msg::Shortcut("F8".into()),0),
+                action(0,"Off",Msg::Shortcut("Off".into()),0)
+            ].spacing(6);
+            let hint = if self.capturing { "Press a combination now. Esc cancels." }
+                else if let Some((_,pressed)) = self.testing {
+                    if pressed {"Detected • release the key"} else {"Test mode • press the shortcut within 15 seconds. Mic is off."}
+                } else if !self.key_status.is_empty() { self.key_status.as_str() }
+                else if self.shortcut == "Off" { "Global shortcut disabled" }
+                else if self.keys.is_some() { "Global shortcut enabled • hold to speak, release to paste" }
+                else { "Unavailable. Try another key. Linux requires X11." };
             content = content.push(block(
                 column![
-                    label("Keyboard shortcut", 16),
-                    text("Hold to speak in any text field. Release to finish.")
-                        .size(14)
-                        .color(MUTE),
+                    row![label("Keyboard shortcut",16),Space::with_width(Fill),text(shortcut::display(&self.shortcut)).size(16).color(BLUE)],
+                    text(if cfg!(target_os="macos") { "Allow Nevisa in Privacy & Security → Accessibility for automatic paste. Use Fn for media keys." }
+                        else { "Try Ctrl + Shift + K or a function key. Keep Nevisa running." }).size(14).color(MUTE),
                     keys,
-                    text(if self.keys.is_some() {
-                        "Global shortcut enabled on X11"
-                    } else if self.shortcut == "Off" {
-                        "Global shortcut disabled"
-                    } else {
-                        "Shortcut unavailable. Choose a different key on X11."
-                    })
+                    text(hint)
                     .size(13)
                     .color(BLUE)
                 ]
@@ -820,7 +904,7 @@ impl App {
                     banner = banner
                         .push(label("Start voice typing by holding", 19))
                         .push(
-                            button(label(self.shortcut, 15))
+                            button(text(shortcut::display(&self.shortcut)).size(15))
                                 .padding([8, 14])
                                 .style(|_, s| btn(4, s))
                                 .on_press(Msg::Page(2)),

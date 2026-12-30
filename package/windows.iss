@@ -1,6 +1,6 @@
 [Setup]
 AppName=نویسا (Nevisa)
-AppVersion=0.6.0
+AppVersion=0.7.0
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 SetupIconFile=..\assets\nevisa.ico

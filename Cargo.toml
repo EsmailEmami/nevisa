@@ -1,6 +1,6 @@
 [package]
 name = "nevisa-desktop"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 
 [dependencies]
@@ -15,6 +15,17 @@ cpal = "0.15"
 cosmic-text = "0.12.1"
 arboard = { version = "3", default-features = false }
 x11rb = { version = "0.13", features = ["xtest", "shape"] }
+
+[target.'cfg(any(target_os="windows", target_os="macos"))'.dependencies]
+global-hotkey = "0.11"
+arboard = { version = "3", default-features = false }
+
+[target.'cfg(target_os="windows")'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse"] }
+
+[target.'cfg(target_os="macos")'.dependencies]
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSWorkspace", "NSRunningApplication"] }
+core-graphics = "0.25"
 
 [profile.dev]
 debug = 0

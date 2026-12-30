@@ -168,13 +168,14 @@ mod platform {
             };
             let ctrl = code(0xffe3)?;
             let v = code(118)?;
-            let trigger = code(0xffbd + name.trim_start_matches('F').parse::<u32>()?)?;
+            let (mods, sym) = crate::shortcut::x11(name).ok_or("Unsupported shortcut")?;
+            let trigger = code(sym)?;
             xtest::get_version(&c, 2, 2)?.reply()?;
             for mask in [0u16, 2, 16, 18] {
                 c.grab_key(
                     false,
                     root,
-                    ModMask::from(mask),
+                    ModMask::from(mask | mods),
                     trigger,
                     GrabMode::ASYNC,
                     GrabMode::ASYNC,
@@ -203,9 +204,7 @@ mod platform {
                 if let Event::KeyPress(k) = e {
                     if k.detail == self.trigger {
                         press = true;
-                        // Release X11 keyboard routing so the other app receives Ctrl+V.
-                        let _ = self.c.ungrab_keyboard(0u32);
-                        let _ = self.c.flush();
+                        // Keep the passive grab until key-up to suppress auto-repeat in the target.
                     }
                 }
             }
@@ -220,6 +219,7 @@ mod platform {
                 .is_some_and(|m| {
                     m.keys[(self.trigger / 8) as usize] & (1 << (self.trigger % 8)) != 0
                 });
+            let down = down || (press && !self.held);
             if down == self.held {
                 return None;
             }
@@ -377,6 +377,10 @@ mod platform {
                 .map(|r| r.focus)
                 .filter(|x| *x > 1)
         }
+        pub fn modifiers_down(&self) -> bool {
+            self.c.query_pointer(self.root).ok().and_then(|q| q.reply().ok())
+                .is_some_and(|p| u16::from(p.mask) & (1|4|8|64) != 0)
+        }
         pub fn paste(&mut self, window: u32, expected: &str) -> Result<()> {
             if self.clip.get_text()? != expected {
                 return Err("Clipboard changed".into());
@@ -398,9 +402,15 @@ mod platform {
 }
 #[cfg(target_os = "linux")]
 pub use platform::Keys;
-#[cfg(not(target_os = "linux"))]
+#[cfg(any(target_os="macos", target_os="windows"))]
+#[path = "native.rs"]
+mod native;
+#[cfg(any(target_os="macos", target_os="windows"))]
+pub use native::Keys;
+
+#[cfg(not(any(target_os="macos", target_os="windows",target_os="linux")))]
 pub struct Keys;
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os="macos", target_os="windows",target_os="linux")))]
 impl Keys {
     pub fn open(_: &str) -> Result<Self, ()> {
         Err(())
@@ -409,6 +419,7 @@ impl Keys {
         None
     }
     pub fn hide(&mut self) {}
+    pub fn modifiers_down(&self) -> bool { false }
     pub fn meter(&mut self, _: f32, _: usize, _: bool, _: &str, _: &str, _: [u8;3]) -> Result<(), ()> {
         Ok(())
     }

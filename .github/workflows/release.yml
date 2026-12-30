@@ -16,6 +16,7 @@ jobs:
       - run: rustup update stable --no-self-update
       - run: python3 prepare.py
       - run: cargo +stable build --release --locked
+      - run: cargo +stable test --release --locked
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -46,6 +47,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true
@@ -54,5 +56,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum *.exe *.deb *.dmg > SHA256SUMS.txt
-          gh release create v0.6.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Nevisa 0.6.0 | نویسا" --notes "Offline Persian and English transcription. Models included. Windows x64, macOS and Debian/Ubuntu installers. Use Record or Import on Windows and macOS. Global push-to-talk is currently available on Linux X11 only. Windows installer is unsigned and macOS app is ad-hoc signed, without notarization." *.exe *.deb *.dmg SHA256SUMS.txt
+          digest=$(sha256sum Nevisa-Linux-amd64.deb | cut -d' ' -f1)
+          sed -e "s/^sha256=.*/sha256=$digest/" -e "s/^version=.*/version=0.7.0/" ../install.sh > install.sh
+          sha256sum *.exe *.deb *.dmg install.sh > SHA256SUMS.txt
+          gh release create v0.7.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Nevisa 0.7.0 | نویسا" --notes "Offline Persian and English transcription. Models included. Windows x64, macOS and Debian/Ubuntu installers. Custom global shortcuts on Windows, macOS and Linux X11. Open Settings → Set shortcut, then Test shortcut. Keep Nevisa running. macOS requires Accessibility permission for paste. Floating preview is Linux X11 only. Windows installer is unsigned and macOS app is ad-hoc signed, without notarization." *.exe *.deb *.dmg install.sh SHA256SUMS.txt
