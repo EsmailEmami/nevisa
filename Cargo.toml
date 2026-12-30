@@ -1,0 +1,29 @@
+[package]
+name = "nevisa-desktop"
+version = "0.6.0"
+edition = "2024"
+
+[dependencies]
+iced = { version = "0.13.1", default-features = false, features = ["tiny-skia", "fira-sans", "tokio"] }
+rfd = "0.15"
+tinyasr = { path = "vendor/tinyasr" }
+symphonia = { version = "0.5", features = ["all"] }
+nnnoiseless = { version = "0.5.2", default-features = false }
+cpal = "0.15"
+
+[target.'cfg(target_os="linux")'.dependencies]
+cosmic-text = "0.12.1"
+arboard = { version = "3", default-features = false }
+x11rb = { version = "0.13", features = ["xtest", "shape"] }
+
+[profile.dev]
+debug = 0
+
+[profile.dev.package.tinyasr]
+opt-level = 3
+debug-assertions = false
+
+[profile.dev.package.nnnoiseless]
+opt-level = 3
+[profile.dev.package.rustfft]
+opt-level = 3

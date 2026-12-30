@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Nevisa Voice Typing
+Comment=Hold the configured shortcut to dictate
+Exec=nevisa-desktop --background
+Terminal=false
+X-GNOME-Autostart-enabled=true
