@@ -1,8 +1,8 @@
 # Nevisa | نویسا
 
-نویسا گفتار فارسی و انگلیسی را روی کامپیوتر شما به متن قابل ویرایش تبدیل می‌کند. می‌توانید مستقیم با میکروفون ضبط کنید، فایل صوتی باز کنید یا در لینوکس X11 با نگه داشتن یک کلید در برنامهٔ دیگری بنویسید.
+نویسا گفتار فارسی و انگلیسی را روی کامپیوتر شما به متن قابل ویرایش تبدیل می‌کند. می‌توانید مستقیم با میکروفون ضبط کنید، فایل صوتی باز کنید یا در ویندوز، مک و لینوکس X11 با نگه داشتن میان‌بر در برنامهٔ دیگری بنویسید.
 
-**[دانلود نسخهٔ ۰٫۶٫۰](https://github.com/EsmailEmami/nevisa/releases/tag/v0.6.0)** · [همهٔ نسخه‌ها](https://github.com/EsmailEmami/nevisa/releases) · [گزارش مشکل](https://github.com/EsmailEmami/nevisa/issues)
+**[دانلود نسخهٔ ۰٫۷٫۰](https://github.com/EsmailEmami/nevisa/releases/tag/v0.7.0)** · [همهٔ نسخه‌ها](https://github.com/EsmailEmami/nevisa/releases) · [گزارش مشکل](https://github.com/EsmailEmami/nevisa/issues)
 
 مدل‌های گفتار همراه برنامه هستند. نصب بستهٔ آماده به Rust یا Python نیاز ندارد. بعد از نصب، تبدیل گفتار به متن بدون اینترنت و بدون حساب کاربری انجام می‌شود.
 
@@ -11,18 +11,18 @@
 برای **Ubuntu و Debian با معماری amd64** این فرمان را در ترمینال اجرا کنید. اسکریپت ابتدا بسته را دانلود و بررسی می‌کند و فقط هنگام نصب با APT دسترسی مدیریتی می‌خواهد.
 
 ```sh
-curl -fsSL https://github.com/EsmailEmami/nevisa/releases/download/v0.6.0/install.sh -o nevisa-install.sh && sh nevisa-install.sh
+curl -fsSL https://github.com/EsmailEmami/nevisa/releases/download/v0.7.0/install.sh -o nevisa-install.sh && sh nevisa-install.sh
 ```
 
-اگر curl ندارید، [اسکریپت نصب](https://github.com/EsmailEmami/nevisa/releases/download/v0.6.0/install.sh) را با مرورگر دانلود کنید و در پوشهٔ دانلود `sh install.sh` را اجرا کنید. برای نصب، اینترنت و دسترسی به مخازن APT لازم است. اسکریپت وابستگی‌ها را با APT نصب می‌کند. اگر حذف بستهٔ دیگری لازم باشد، عملیات متوقف می‌شود.
+اگر curl ندارید، [اسکریپت نصب](https://github.com/EsmailEmami/nevisa/releases/download/v0.7.0/install.sh) را با مرورگر دانلود کنید و در پوشهٔ دانلود `sh install.sh` را اجرا کنید. برای نصب، اینترنت و دسترسی به مخازن APT لازم است. اسکریپت وابستگی‌ها را با APT نصب می‌کند. اگر حذف بستهٔ دیگری لازم باشد، عملیات متوقف می‌شود.
 
 ### بررسی قبل از نصب
 
 برای خواندن [کد اسکریپت](install.sh) و بررسی فایل‌ها پیش از هر تغییر سیستمی، به‌جای فرمان سریع از این مراحل استفاده کنید.
 
 ```sh
-curl -fsSL https://github.com/EsmailEmami/nevisa/releases/download/v0.6.0/install.sh -o nevisa-install.sh
-printf '%s  %s\n' '6226db6c9ba724d5668326d79e1494c557648b0f8ba98298d2210cede263a015' nevisa-install.sh | sha256sum -c - && sh nevisa-install.sh --check
+curl -fsSL https://github.com/EsmailEmami/nevisa/releases/download/v0.7.0/install.sh -o nevisa-install.sh
+printf '%s  %s\n' '6bd50e5e7472e923662c84ee274741311bf9c5f08cef09e21e43b0742f3253e1' nevisa-install.sh | sha256sum -c - && sh nevisa-install.sh --check
 ```
 
 گزینهٔ `--check` بستهٔ واقعی را دانلود می‌کند، SHA-256، نام، معماری و نسخه را بررسی می‌کند و فایل موقت را پاک می‌کند. بعد از موفقیت، برای نصب `sh nevisa-install.sh` را اجرا کنید. بسته دوباره دانلود می‌شود.
@@ -37,7 +37,7 @@ sudo apt install ./Nevisa-Linux-amd64.deb
 
 برنامه را از منوی برنامه‌ها با نام Nevisa یا با دستور `/usr/bin/nevisa-desktop` باز کنید. بستهٔ لینوکس یک ورودی شروع خودکار دارد. در محیط‌های سازگار با XDG، نویسا پس از ورود بعدی در پس‌زمینه آماده می‌شود.
 
-برای به‌روزرسانی، متن‌های مهم را ذخیره کنید، از Settings گزینهٔ **Quit Nevisa** را بزنید و بستهٔ نسخهٔ جدید را نصب کنید. اسکریپت این صفحه به نسخهٔ ۰٫۶٫۰ محدود است. برای حذف برنامه دستور زیر را اجرا کنید. فایل‌های شخصی تنظیمات در پوشهٔ کاربر باقی می‌مانند.
+برای به‌روزرسانی، متن‌های مهم را ذخیره کنید، از Settings گزینهٔ **Quit Nevisa** را بزنید و بستهٔ نسخهٔ جدید را نصب کنید. اسکریپت این صفحه به نسخهٔ ۰٫۷٫۰ محدود است. برای حذف برنامه دستور زیر را اجرا کنید. فایل‌های شخصی تنظیمات در پوشهٔ کاربر باقی می‌مانند.
 
 ```sh
 sudo apt remove nevisa-desktop
@@ -47,11 +47,11 @@ sudo apt remove nevisa-desktop
 
 | سیستم‌عامل | فایل | روش نصب |
 |---|---|---|
-| Windows x64 | [نصب‌کنندهٔ EXE](https://github.com/EsmailEmami/nevisa/releases/download/v0.6.0/Nevisa-Windows-x64-Setup.exe) | فایل را اجرا و سپس Nevisa را از Start باز کنید. |
-| macOS روی Apple Silicon | [دیسک DMG](https://github.com/EsmailEmami/nevisa/releases/download/v0.6.0/Nevisa-macOS-arm64.dmg) | فایل را باز کنید و Nevisa را به Applications بکشید. |
-| Debian / Ubuntu amd64 | [بستهٔ DEB](https://github.com/EsmailEmami/nevisa/releases/download/v0.6.0/Nevisa-Linux-amd64.deb) | با APT یا اسکریپت بالا نصب کنید. |
+| Windows x64 | [نصب‌کنندهٔ EXE](https://github.com/EsmailEmami/nevisa/releases/download/v0.7.0/Nevisa-Windows-x64-Setup.exe) | فایل را اجرا و سپس Nevisa را از Start باز کنید. |
+| macOS روی Apple Silicon | [دیسک DMG](https://github.com/EsmailEmami/nevisa/releases/download/v0.7.0/Nevisa-macOS-arm64.dmg) | فایل را باز کنید و Nevisa را به Applications بکشید. |
+| Debian / Ubuntu amd64 | [بستهٔ DEB](https://github.com/EsmailEmami/nevisa/releases/download/v0.7.0/Nevisa-Linux-amd64.deb) | با APT یا اسکریپت بالا نصب کنید. |
 
-برای بررسی فایل‌های نصب، هش را با [SHA256SUMS.txt](https://github.com/EsmailEmami/nevisa/releases/download/v0.6.0/SHA256SUMS.txt) مقایسه کنید. نصب‌کنندهٔ ویندوز امضای دیجیتال ندارد. نسخهٔ مک امضای محلی دارد و توسط اپل تأیید نشده است. سیستم‌عامل ممکن است هنگام اجرا هشدار دهد.
+برای بررسی فایل‌های نصب، هش را با [SHA256SUMS.txt](https://github.com/EsmailEmami/nevisa/releases/download/v0.7.0/SHA256SUMS.txt) مقایسه کنید. نصب‌کنندهٔ ویندوز امضای دیجیتال ندارد. نسخهٔ مک امضای محلی دارد و توسط اپل تأیید نشده است. سیستم‌عامل ممکن است هنگام اجرا هشدار دهد.
 
 ## اولین تبدیل گفتار به متن
 
@@ -60,14 +60,18 @@ sudo apt remove nevisa-desktop
 3. برای پیاده‌سازی فایل صوتی از **Import** استفاده کنید. فرمت‌های قابل انتخاب WAV، MP3، FLAC، M4A و AAC هستند.
 4. نتیجه را از فهرست اخیر باز کنید، متن را ویرایش کنید و با **Copy** یا **Save TXT** نگه دارید.
 
-### تایپ در برنامه‌های دیگر با Linux X11
+### تایپ در برنامه‌های دیگر با میان‌بر سراسری
 
-داخل فیلد مقصد کلیک کنید، **F8** را نگه دارید، صحبت کنید و در پایان کلید را رها کنید. در Settings می‌توانید کلید را از F6 تا F11 انتخاب کنید یا با Off غیرفعال کنید. تا پایان درج متن، پنجره و فیلد مقصد را تغییر ندهید.
+1. نویسا را باز نگه دارید. در Windows و macOS پنجره را کوچک کنید تا برنامه در حال اجرا بماند.
+2. در **Settings → Keyboard shortcut** دکمهٔ **Set shortcut** را بزنید و ترکیب دلخواه مثل `Ctrl+Shift+K` یا یک کلید تابع مثل F9 را فشار دهید. برای انصراف Esc را بزنید. F8 پیش‌فرض است و Off میان‌بر را غیرفعال می‌کند.
+3. **Test shortcut** را بزنید. تا ۱۵ ثانیه فرصت دارید کلیدها را نگه دارید و رها کنید. پیام Passed یعنی هر دو رویداد دریافت شده‌اند. این آزمون میکروفون، کلیپ‌بورد یا مجوز درج متن را آزمایش نمی‌کند.
+4. داخل فیلد مقصد کلیک کنید، میان‌بر را نگه دارید، صحبت کنید و در پایان همهٔ کلیدها را رها کنید. تا پایان درج، برنامه، پنجره و فیلد مقصد را تغییر ندهید. روی مک بررسی مقصد در سطح برنامه است.
 
-- پیش‌نمایش با متن رشد می‌کند و بسته به فضای صفحه تا ۱۰ خط آخر را نشان می‌دهد. رنگ متفاوت کلمات نشان می‌دهد کدام بخش هنوز در حال تغییر است.
-- بعد از رها کردن کلید، متن کامل با کلیپ‌بورد و Ctrl+V درج می‌شود. این کار محتوای قبلی کلیپ‌بورد را جایگزین می‌کند.
-- در **Settings → Appearance** اندازهٔ نوشته، رنگ و محل پیش‌نمایش را تعیین کنید. تغییرات از ضبط بعدی اعمال می‌شوند.
-- در Windows، macOS و Wayland برای تبدیل صدا از Record یا Import داخل برنامه استفاده کنید.
+در پایان ضبط، متن کامل با کلیپ‌بورد و Ctrl+V یا Cmd+V درج می‌شود و جای محتوای قبلی کلیپ‌بورد را می‌گیرد. اگر سیستم یا برنامهٔ دیگری یک ترکیب را رزرو کرده است، ترکیب دیگری انتخاب کنید.
+
+- **macOS** در System Settings → Privacy & Security مجوز Microphone را برای ضبط و Accessibility را برای درج خودکار به Nevisa بدهید. اگر کلیدهای تابع برای رسانه تنظیم شده‌اند، Fn را هم نگه دارید.
+- **Windows** درج در برنامه‌ای که با دسترسی بالاتر اجرا شده ممکن است انجام نشود. در این حالت نتیجه را از تاریخچه کپی کنید.
+- **Linux X11** پیش‌نمایش شناور تا ۱۰ خط آخر را نشان می‌دهد. اندازه، رنگ و محل آن در Settings → Appearance قابل تغییر است. در Wayland از Record یا Import استفاده کنید.
 
 ### واژه‌های تخصصی و اصلاحات شخصی
 

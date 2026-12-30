@@ -2,8 +2,8 @@
 # Nevisa desktop for Debian/Ubuntu amd64. Run with sh, without sudo.
 set -eu
 
-version=0.6.0
-sha256=26f378e244076e8440ccb7441042c996d0fcfcfe675995d85872fe2ff41920b0
+version=0.7.0
+sha256=29e8dc5b7a8a63b93a0b9487d590207f4f1baf3c53bd76a4383dc2201038531d
 file=Nevisa-Linux-amd64.deb
 url="https://github.com/EsmailEmami/nevisa/releases/download/v$version/$file"
 
