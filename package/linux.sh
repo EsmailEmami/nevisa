@@ -27,4 +27,5 @@ install -Dm644 assets/inter-LICENSE "$root/usr/share/doc/nevisa-desktop/inter-LI
 install -Dm644 package/nevisa-background.desktop "$root/etc/xdg/autostart/nevisa-background.desktop"
 install -Dm644 assets/nevisa.svg "$root/usr/share/icons/hicolor/scalable/apps/nevisa-desktop.svg"
 install -Dm644 assets/nevisa.png "$root/usr/share/icons/hicolor/512x512/apps/nevisa-desktop.png"
+install -Dm644 vendor/tinyasr/LICENSE "$root/usr/share/doc/nevisa-desktop/tinyasr-LICENSE"
 dpkg-deb --root-owner-group -Zgzip --build "$root" dist/nevisa-linux.deb

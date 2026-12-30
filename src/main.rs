@@ -23,7 +23,7 @@ fn notify(message: &str) {
     }
 }
 fn config() -> PathBuf {
-    std::env::var_os("HOME")
+    std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))
         .map(PathBuf::from)
         .unwrap_or_default()
         .join(".config/nevisa/shortcut")

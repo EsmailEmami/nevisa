@@ -1,0 +1,58 @@
+name: Desktop installers
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+      - run: rustup update stable --no-self-update
+      - run: python3 prepare.py
+      - run: cargo +stable build --release --locked
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc package/windows.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Move-Item dist/Nevisa-Setup.exe dist/Nevisa-Windows-x64-Setup.exe
+      - if: runner.os == 'Linux'
+        run: |
+          sh package/linux.sh
+          mv dist/nevisa-linux.deb dist/Nevisa-Linux-amd64.deb
+      - if: runner.os == 'macOS'
+        run: |
+          sh package/macos.sh
+          mv dist/Nevisa.dmg "dist/Nevisa-macOS-$(uname -m).dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nevisa-${{ runner.os }}
+          if-no-files-found: error
+          path: |
+            dist/*.exe
+            dist/*.deb
+            dist/*.dmg
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: dist
+      - working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum *.exe *.deb *.dmg > SHA256SUMS.txt
+          gh release create v0.6.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Nevisa 0.6.0 | نویسا" --notes "Offline Persian and English transcription. Models included. Windows x64, macOS and Debian/Ubuntu installers. Use Record or Import on Windows and macOS. Global push-to-talk is currently available on Linux X11 only. Windows installer is unsigned and macOS app is ad-hoc signed, without notarization." *.exe *.deb *.dmg SHA256SUMS.txt

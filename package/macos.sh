@@ -16,5 +16,7 @@ cat > "$app/Info.plist" <<EOF
 <key>NSMicrophoneUsageDescription</key><string>Transcribe speech offline on your Mac.</string>
 </dict></plist>
 EOF
+cp assets/*-LICENSE "$app/Resources/"
+cp vendor/tinyasr/LICENSE "$app/Resources/tinyasr-LICENSE"
 codesign --force --sign - dist/Nevisa.app
 hdiutil create -ov -volname Nevisa -srcfolder dist/Nevisa.app dist/Nevisa.dmg
