@@ -1,5 +1,15 @@
 use global_hotkey::{GlobalHotKeyManager, GlobalHotKeyEvent, HotKeyState, hotkey::HotKey};
 
+// Feed registered hotkey callbacks into iced's event proxy even when Nevisa is
+// occluded. The subscription lives for the whole app, across shortcut changes.
+pub fn events() -> impl iced::futures::Stream<Item = (u32, bool)> {
+    let (tx, rx) = iced::futures::channel::mpsc::unbounded();
+    GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
+        let _ = tx.unbounded_send((event.id, event.state == HotKeyState::Pressed));
+    }));
+    rx
+}
+
 pub struct Keys {
     manager: GlobalHotKeyManager,
     hotkey: HotKey,
@@ -10,20 +20,14 @@ impl Keys {
     pub fn open(name: &str) -> Result<Self, ()> {
         let hotkey = name.parse::<HotKey>().map_err(|_| ())?;
         let manager = GlobalHotKeyManager::new().map_err(|_| ())?;
-        while GlobalHotKeyEvent::receiver().try_recv().is_ok() {}
         manager.register(hotkey).map_err(|_| ())?;
         Ok(Self { manager, hotkey, held:false })
     }
 
-    pub fn edge(&mut self) -> Option<bool> {
-        while let Ok(event) = GlobalHotKeyEvent::receiver().try_recv() {
-            let pressed = event.state == HotKeyState::Pressed;
-            if event.id == self.hotkey.id() && pressed != self.held {
-                self.held = pressed;
-                return Some(pressed);
-            }
-        }
-        None
+    pub fn accept(&mut self, id:u32, pressed:bool) -> bool {
+        if self.hotkey.id() != id || self.held == pressed { return false; }
+        self.held = pressed;
+        true
     }
 
     pub fn focus(&self) -> Option<u32> { os::focus() }

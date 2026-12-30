@@ -125,6 +125,24 @@ fn main() -> iced::Result {
             (app, Task::none())
         })
 }
+#[test]
+fn dictation_without_destination_still_reaches_history() {
+    let mut app = App::default();
+    app.testing = Some((std::time::Instant::now(), false));
+    let _ = app.update(Msg::LeaveShortcutSettings);
+    app.shortcut_event(Some(true));
+    assert!(app.dictating && app.target.is_none());
+    app.shortcut_event(Some(false));
+    assert!(app.job.as_ref().unwrap().stop.load(Ordering::Relaxed));
+    for _ in 0..100 {
+        let _ = app.update(Msg::Tick);
+        if app.job.is_none() { break; }
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    assert!(!app.dictating && app.pending.is_none());
+    assert_eq!(app.history[0].1,"سلام دنیا امروز خوبه تمام");
+}
+
 struct Job {
     rx: mpsc::Receiver<String>,
     stop: Arc<AtomicBool>,
@@ -145,6 +163,7 @@ struct App {
     paste_since: Option<std::time::Instant>,
     keys: Option<Keys>,
     target: Option<u32>,
+    dictating: bool,
     pending: Option<String>,
 
     draft: String,
@@ -175,6 +194,7 @@ enum Msg {
     Quit,
     Shortcut(String),
     Capture,
+    LeaveShortcutSettings,
     TestShortcut,
     KeyInput(iced::keyboard::key::Physical, iced::keyboard::Modifiers),
     Page(usize),
@@ -186,6 +206,8 @@ enum Msg {
     Mic,
     Stop,
     Tick,
+    #[cfg(any(target_os="windows",target_os="macos"))]
+    NativeKey((u32,bool)),
     Lang(&'static str),
     Edit(text_editor::Action),
     Copy,
@@ -196,14 +218,16 @@ impl App {
     fn subscription(&self) -> Subscription<Msg> {
         Subscription::batch([
             iced::window::close_requests().map(Msg::Hide),
-            if self.capturing {
+            if self.capturing || self.testing.is_some() {
                 iced::event::listen_with(|event,_,_| match event {
                     iced::Event::Keyboard(iced::keyboard::Event::KeyPressed { physical_key, modifiers,.. }) =>
                         Some(Msg::KeyInput(physical_key,modifiers)),
-                    iced::Event::Window(iced::window::Event::Unfocused) => Some(Msg::Capture),
+                    iced::Event::Window(iced::window::Event::Unfocused) => Some(Msg::LeaveShortcutSettings),
                     _ => None,
                 })
             } else { Subscription::none() },
+            #[cfg(any(target_os="windows",target_os="macos"))]
+            Subscription::run(dictate::events).map(Msg::NativeKey),
             iced::time::every(Duration::from_millis(45)).map(|_| Msg::Tick),
         ])
     }
@@ -214,6 +238,12 @@ impl App {
             self.key_status.clear();
         }
         match msg {
+            Msg::LeaveShortcutSettings => {
+                self.capturing = false;
+                if self.testing.take().is_some() {
+                    self.key_status = "Test ended • shortcut now controls dictation".into();
+                }
+            }
             Msg::Quit => return iced::exit(),
             Msg::Hide(id) => {
                 self.hidden = true;
@@ -381,6 +411,12 @@ impl App {
                     self.status = "Stopping…".into()
                 }
             }
+            #[cfg(any(target_os="windows",target_os="macos"))]
+            Msg::NativeKey((id,pressed)) => {
+                if self.keys.as_mut().is_some_and(|k| k.accept(id,pressed)) {
+                    self.shortcut_event(Some(pressed));
+                }
+            }
             Msg::Tick => {
                 #[cfg(target_os = "linux")]
                 if self
@@ -397,40 +433,13 @@ impl App {
                             .chain(iced::window::gain_focus(id))
                     });
                 }
-                let edge = self.keys.as_mut().and_then(Keys::edge);
-                if self.capturing {
-                    if edge == Some(true) {
-                        self.capturing = false;
-                        self.key_status = "Shortcut already active".into();
-                    }
-                    return Task::none();
+                #[cfg(not(any(target_os="windows",target_os="macos")))]
+                {
+                    let edge = self.keys.as_mut().and_then(Keys::edge);
+                    self.shortcut_event(edge);
                 }
-                if let Some((start, pressed)) = self.testing {
-                    match edge {
-                        Some(true) => self.testing = Some((start,true)),
-                        Some(false) if pressed => {
-                            self.testing = None;
-                            self.key_status = "Passed • press and release detected".into();
-                        }
-                        _ if start.elapsed() > Duration::from_secs(15) => {
-                            self.testing = None;
-                            self.key_status = "Test timed out. Check system shortcuts or try another key.".into();
-                        }
-                        _ => {}
-                    }
-                    return Task::none();
-                }
-                if edge == Some(true) && self.job.is_none() && self.target.is_none() {
-                    if let Some(w) = self.keys.as_ref().and_then(Keys::focus) {
-                        self.start(None);
-                        self.target = Some(w);
-                    }
-                }
-                if edge == Some(false) && self.target.is_some() {
-                    if let Some(j) = &self.job {
-                        j.stop.store(true, Ordering::Relaxed);
-                    }
-                }
+                #[cfg(any(target_os="windows",target_os="macos"))]
+                if self.testing.is_some() { self.shortcut_event(None); }
                 if let Some(k) = self.keys.as_mut() {
                     if self.target.is_some() {
                         let finishing = self
@@ -455,10 +464,10 @@ impl App {
                     if !ok {
                         self.target = None;
                         self.pending = None;
-                        if let Some(j) = &self.job {
-                            j.stop.store(true, Ordering::Relaxed);
+                        // Losing a paste destination must not truncate the recording.
+                        if self.job.is_none() {
+                            self.status = "Paste unavailable • open the transcript in History".into();
                         }
-                        self.status = "Typing stopped • focus changed or modifier held".into();
                     } else if self.pending.take().is_some() {
                         self.target = None;
                         return Task::none();
@@ -519,6 +528,12 @@ impl App {
                                         self.target = None;
                                     }
                                 }
+                                if self.dictating && self.target.is_none() && self.status == "Ready" {
+                                    self.status = if self.draft.trim().is_empty() {
+                                        "No speech detected".into()
+                                    } else { "Saved in History • no active paste destination".into() };
+                                }
+                                self.dictating = false;
                                 self.level = 0.;
                                 self.job = None;
                                 break;
@@ -568,6 +583,41 @@ impl App {
         }
         Task::none()
     }
+    fn shortcut_event(&mut self, edge: Option<bool>) {
+        if self.capturing {
+            if edge == Some(true) {
+                self.capturing = false;
+                self.key_status = "Shortcut already active".into();
+            }
+            return;
+        }
+        if let Some((start, pressed)) = self.testing {
+            match edge {
+                Some(true) => self.testing = Some((start,true)),
+                Some(false) if pressed => {
+                    self.testing = None;
+                    self.key_status = "Passed • press and release detected".into();
+                }
+                _ if start.elapsed() > Duration::from_secs(15) => {
+                    self.testing = None;
+                    self.key_status = "Test timed out. Check system shortcuts or try another key.".into();
+                }
+                _ => {}
+            }
+            return;
+        }
+        if edge == Some(true) && self.job.is_none() && self.target.is_none() {
+            let target = self.keys.as_ref().and_then(Keys::focus);
+            self.start(None);
+            self.dictating = true;
+            self.target = target;
+        }
+        if edge == Some(false) && self.dictating {
+            if let Some(j) = &self.job {
+                j.stop.store(true, Ordering::Relaxed);
+            }
+        }
+    }
     fn start(&mut self, p: Option<PathBuf>) {
         if self.job.is_some() {
             return;
@@ -594,8 +644,8 @@ impl App {
         });
         self.status = "Loading model…".into();
         std::thread::spawn(move || {
-            #[cfg(test)]
-            if std::env::var_os("NEVISA_UI_TEST").is_some() {
+            #[cfg(any(test,feature="shortcut-smoke"))]
+            if cfg!(test) || std::env::var_os("NEVISA_UI_TEST").is_some() {
                 for phrase in ["سلام", "سلام دنیا", "سلام دنیا امروز", "سلام دنیا امروز خوبه"]
                 {
                     tx.send(phrase.to_owned()).unwrap();
@@ -704,7 +754,7 @@ impl App {
             ].spacing(6);
             let hint = if self.capturing { "Press a combination now. Esc cancels." }
                 else if let Some((_,pressed)) = self.testing {
-                    if pressed {"Detected • release the key"} else {"Test mode • press the shortcut within 15 seconds. Mic is off."}
+                    if pressed {"Detected • release the key"} else {"Test here within 15 seconds. Leaving this window ends the test."}
                 } else if !self.key_status.is_empty() { self.key_status.as_str() }
                 else if self.shortcut == "Off" { "Global shortcut disabled" }
                 else if self.keys.is_some() { "Global shortcut enabled • hold to speak, release to paste" }

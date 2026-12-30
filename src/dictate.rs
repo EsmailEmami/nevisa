@@ -406,7 +406,7 @@ pub use platform::Keys;
 #[path = "native.rs"]
 mod native;
 #[cfg(any(target_os="macos", target_os="windows"))]
-pub use native::Keys;
+pub use native::{Keys, events};
 
 #[cfg(not(any(target_os="macos", target_os="windows",target_os="linux")))]
 pub struct Keys;

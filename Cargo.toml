@@ -1,7 +1,10 @@
 [package]
 name = "nevisa-desktop"
-version = "0.7.0"
+version = "0.7.1"
 edition = "2024"
+
+[features]
+shortcut-smoke = []
 
 [dependencies]
 iced = { version = "0.13.1", default-features = false, features = ["tiny-skia", "fira-sans", "tokio"] }

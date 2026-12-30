@@ -25,6 +25,13 @@ jobs:
           & $iscc package/windows.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Move-Item dist/Nevisa-Setup.exe dist/Nevisa-Windows-x64-Setup.exe
+      - if: runner.os == 'Windows'
+        name: Test shortcut from an external foreground editor
+        shell: pwsh
+        run: |
+          cargo +stable build --release --locked --features shortcut-smoke
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./package/test-windows.ps1
       - if: runner.os == 'Linux'
         run: |
           sh package/linux.sh
@@ -57,6 +64,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           digest=$(sha256sum Nevisa-Linux-amd64.deb | cut -d' ' -f1)
-          sed -e "s/^sha256=.*/sha256=$digest/" -e "s/^version=.*/version=0.7.0/" ../install.sh > install.sh
+          sed -e "s/^sha256=.*/sha256=$digest/" -e "s/^version=.*/version=0.7.1/" ../install.sh > install.sh
           sha256sum *.exe *.deb *.dmg install.sh > SHA256SUMS.txt
-          gh release create v0.7.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Nevisa 0.7.0 | نویسا" --notes "Offline Persian and English transcription. Models included. Windows x64, macOS and Debian/Ubuntu installers. Custom global shortcuts on Windows, macOS and Linux X11. Open Settings → Set shortcut, then Test shortcut. Keep Nevisa running. macOS requires Accessibility permission for paste. Floating preview is Linux X11 only. Windows installer is unsigned and macOS app is ad-hoc signed, without notarization." *.exe *.deb *.dmg install.sh SHA256SUMS.txt
+          gh release create v0.7.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Nevisa 0.7.1 | نویسا" --notes "Offline Persian and English transcription. Models included. Windows x64, macOS and Debian/Ubuntu installers. Background shortcut handling and recording independent of paste focus. Custom global shortcuts on Windows, macOS and Linux X11. Open Settings → Set shortcut, then Test shortcut. Keep Nevisa running. macOS requires Accessibility permission for paste. Floating preview is Linux X11 only. Windows installer is unsigned and macOS app is ad-hoc signed, without notarization." *.exe *.deb *.dmg install.sh SHA256SUMS.txt

@@ -6,7 +6,7 @@ mkdir -p "$root/DEBIAN" "$root/usr/share/applications" dist
 install -Dm755 "$bin" "$root/usr/bin/nevisa-desktop"
 cat > "$root/DEBIAN/control" <<EOF
 Package: nevisa-desktop
-Version: 0.7.0
+Version: 0.7.1
 Architecture: $(dpkg --print-architecture)
 Maintainer: Nevisa <nevisa@localhost>
 Depends: libasound2, libxkbcommon0, libx11-6, libxcursor1, libfontconfig1, xdg-desktop-portal
